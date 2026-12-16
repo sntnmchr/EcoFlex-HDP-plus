@@ -11,6 +11,16 @@ extern int *dst;
 
 extern void hdc_print(void);
 
+extern void hdc_profile_report(double load_sec);
+
+// The applications time file loading with clock(), which counts CPU time and
+// misses the time spent waiting for the SD card. Redirect it to wall-clock time.
+#include <time.h>
+extern clock_t hdc_wall_clock(void);
+#ifndef HDC_PROCESSOR_IMPL
+#define clock() hdc_wall_clock()
+#endif
+
 extern void hdc_setup(void);
 
 extern void hdc_dma_reset(void);
@@ -24,6 +34,45 @@ extern void hdc_compute(void);
 extern void hdc_compute_only(void);
 
 extern void hdc_finish(void);
+
+// sequencer (specification v0.3)
+#include <stdint.h>
+extern unsigned char *hdc_seq_data(void);
+extern unsigned long hdc_seq_data_max(void);
+extern void hdc_seq_start(const uint32_t *prog, int n);
+extern void hdc_seq_compute(unsigned nbytes);
+extern void hdc_seq_compute_only(unsigned nbytes);
+
+// result stream (RTL v0.5): many results in one transfer, keep bit
+#define HDC_CTRL_RUN 1
+#define HDC_CTRL_COM 2
+#define HDC_CTRL_SEQ 4
+#define HDC_CTRL_KEEP 8
+// number of 1024-bit results that fit into the receive buffer
+#define HDC_RESULT_MAX 4096
+extern void hdc_ctrl(int value);
+extern int hdc_ctrl_read(void);
+extern void hdc_prog(const uint32_t *prog, int n);
+extern void hdc_prog_word(int index, uint32_t word);
+// The send buffer from its start (byte offset off). Bytes 0 .. 0xFFFFF are free for item
+// vectors; hdc_seq_data() starts at 0x100000.
+extern unsigned char *hdc_src_bytes(unsigned off);
+// The receive buffer: result i is words 32 * i .. 32 * i + 31.
+// Call hdc_results_sync(first, n) before the CPU reads results first .. first + n - 1
+// (it does nothing unless the receive buffer is used with the CPU cache on).
+extern const uint32_t *hdc_results(void);
+extern void hdc_results_sync(unsigned first, unsigned n);
+// Send nitems vectors (32 words each) that are at byte offset off of the send buffer
+// into the item memory, starting at item 0. keep = 1 holds the bound counters.
+extern void hdc_items_send(unsigned off, unsigned nitems, int keep);
+// Copy nitems vectors to the start of the send buffer and send them (keep = 0).
+extern void hdc_items_load(const uint32_t *words, unsigned nitems);
+// The same, with the vectors taken from the receive buffer (results first .. first + nitems - 1).
+extern void hdc_items_from_results(unsigned first, unsigned nitems, int keep);
+// Run the program in the program memory: send nbytes of data (hdc_seq_data(), may be 0)
+// and receive nresults results (may be 0) into the receive buffer from result index at.
+// Returns the number of bytes received.
+extern unsigned hdc_stream_run(unsigned nbytes, unsigned nresults, unsigned at, int keep);
 
 extern void hdc_com_start(void);
 

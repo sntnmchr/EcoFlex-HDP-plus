@@ -8,6 +8,30 @@
 #include <stdint.h>
 #include "hdc_processor.h"
 
+// ---- register access (added) ------------------------------------------------
+// -DHDC_DEVMEM: map the DMA and HPU registers through /dev/mem at their
+// physical addresses instead of /dev/uio0 and /dev/uio1 (no device tree needed).
+// The addresses are the ones in the Vivado address map; override with
+// -DHDC_DMA_ADDR=... -DHDC_TOP_ADDR=... if the block design changes.
+#ifdef HDC_DEVMEM
+#ifndef HDC_DMA_ADDR
+#define HDC_DMA_ADDR 0x40400000
+#endif
+#ifndef HDC_TOP_ADDR
+#define HDC_TOP_ADDR 0x60000000
+#endif
+#define HDC_REG_DEV0 "/dev/mem"
+#define HDC_REG_DEV1 "/dev/mem"
+#define HDC_DMA_OFF HDC_DMA_ADDR
+#define HDC_TOP_OFF HDC_TOP_ADDR
+#else
+#define HDC_REG_DEV0 "/dev/uio0"
+#define HDC_REG_DEV1 "/dev/uio1"
+#define HDC_DMA_OFF 0
+#define HDC_TOP_OFF 0
+#endif
+// -----------------------------------------------------------------------------
+
 unsigned long src_phys;
 unsigned long dst_phys;
 
@@ -66,26 +90,26 @@ void hdc_setup(void)
 		perror("Failed: open /dev/udmabuf1");
 		return;
 	}
-	if ((uio0 = open("/dev/uio0", O_RDWR | O_SYNC)) < 0)
+	if ((uio0 = open(HDC_REG_DEV0, O_RDWR | O_SYNC)) < 0)
 	{
 		perror("Falied: open /dev/uio0");
 		return;
 	}
-	if ((uio1 = open("/dev/uio1", O_RDWR | O_SYNC)) < 0)
+	if ((uio1 = open(HDC_REG_DEV1, O_RDWR | O_SYNC)) < 0)
 	{
 		perror("Failed: open /dev/uio1");
 		return;
 	}
 
 	// mmap
-	dma = (int *)mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED, uio0, 0);
+	dma = (int *)mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED, uio0, HDC_DMA_OFF);
 	if (dma == MAP_FAILED)
 	{
 		perror("mmap dma");
 		close(uio0);
 		return;
 	}
-	top = (int *)mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED, uio1, 0);
+	top = (int *)mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED, uio1, HDC_TOP_OFF);
 	if (top == MAP_FAILED)
 	{
 		perror("mmap top");

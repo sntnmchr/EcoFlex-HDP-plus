@@ -8,6 +8,10 @@
 #include <sys/mman.h> // mmap
 #include <time.h>
 #include "hdc_processor.h"
+#ifdef HDC_SEQ
+// シーケンサを使う (仕様 v0.3)。命令列を作る代わりに、プログラムとファイルのバイト列を送る
+#include "hdc_seq_progs.h"
+#endif
 
 uint32_t xor128(int reset)
 {
@@ -114,7 +118,17 @@ int main(int argc, char const *argv[])
 			num++;
 		}
 		fseek(file, 0, SEEK_SET);
+#ifdef HDC_SEQ
+		// DMAで送る領域へ直接読む
+		if (num > hdc_seq_data_max())
+		{
+			fprintf(stderr, "  Failed: file too long\n");
+			exit(1);
+		}
+		char *content = (char *)hdc_seq_data();
+#else
 		char *content = (char *)calloc(num, sizeof(char));
+#endif
 		size_t done = fread(content, sizeof(char), num, file);
 		fclose(file);
 		END_COMPUTE = clock();
@@ -147,6 +161,11 @@ int main(int argc, char const *argv[])
 		// printf("REMAINDAR: %d\n", REMAINDAR);
 		// printf("合計命令: %d\n", ALL_SEND_EPOCH * ALL_SEND_NUM + ALL_SEND_REMAIN + REMAINDAR);
 
+#ifdef HDC_SEQ
+		uint32_t seq_prog[SQ_PROG_MAX];
+		hdc_seq_start(seq_prog, prog_language(seq_prog, (long)num));
+		hdc_seq_compute((unsigned)num);
+#else
 		// SEND_NUMのエポック
 		for (int ll = 0; ll < ALL_SEND_EPOCH; ll += 1)
 		{
@@ -441,6 +460,7 @@ int main(int argc, char const *argv[])
 
 		// START_COMPUTE = clock();
 		hdc_compute();
+#endif
 		// END_COMPUTE = clock();
 		// COM_TIME += ((double)(END_COMPUTE - START_COMPUTE)) / CLOCKS_PER_SEC;
 
@@ -456,6 +476,7 @@ int main(int argc, char const *argv[])
 
 	// printf("\n  計算時間: %lf[ms]\n", COM_TIME);
 	printf("\n  ロード時間: %lf[ms]\n", LOAD_TIME);
+	hdc_profile_report(LOAD_TIME);
 
 	// puts("\n  --------------------------------------- HDC Program end -------------------------------------\n");
 	return 0;
