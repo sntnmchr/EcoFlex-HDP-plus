@@ -1,0 +1,36 @@
+ecoflex_v05_cw16_m1024: self-tests: legacy pass, sequencer pass, v0.5 pass
+ecoflex_v05_cw16_m1024: bench [1 as v0.4] cardio: PASS; us/sample: encoding 1.102 training 1.584 inference 2.796 
+ecoflex_v05_cw16_m1024: bench [1 as v0.4] emg: PASS; us/sample: encoding 1.263 training 2.163 inference 4.070 
+ecoflex_v05_cw16_m1024: bench [1 as v0.4] ucihar: PASS; us/sample: encoding 13.913 training 13.571 inference 17.380 
+ecoflex_v05_cw16_m1024: bench [2 cache] cardio: PASS; us/sample: encoding 1.103 training 1.628 inference 2.218 
+ecoflex_v05_cw16_m1024: bench [2 cache] emg: PASS; us/sample: encoding 1.263 training 2.280 inference 2.719 
+ecoflex_v05_cw16_m1024: bench [2 cache] ucihar: PASS; us/sample: encoding 13.954 training 13.601 inference 15.363 
+ecoflex_v05_cw16_m1024: bench [3 cache and one reset] cardio: PASS; us/sample: encoding 1.104 training 1.629 inference 2.223 
+ecoflex_v05_cw16_m1024: bench [3 cache and one reset] emg: PASS; us/sample: encoding 1.265 training 2.277 inference 2.710 
+ecoflex_v05_cw16_m1024: bench [3 cache and one reset] ucihar: PASS; us/sample: encoding 13.900 training 13.596 inference 15.650 
+ecoflex_v05_d512_cw16_m1024: self-tests: v0.5 pass
+ecoflex_v05_d512_cw16_m1024: bench [1 as v0.4] cardio: PASS; us/sample: encoding 0.974 training 1.249 inference 1.974 
+ecoflex_v05_d512_cw16_m1024: bench [1 as v0.4] emg: PASS; us/sample: encoding 1.134 training 1.617 inference 2.754 
+ecoflex_v05_d512_cw16_m1024: bench [1 as v0.4] ucihar: PASS; us/sample: encoding 13.805 training 13.276 inference 15.727 
+ecoflex_v05_d512_cw16_m1024: bench [2 cache] cardio: PASS; us/sample: encoding 0.975 training 1.289 inference 1.695 
+ecoflex_v05_d512_cw16_m1024: bench [2 cache] emg: PASS; us/sample: encoding 1.135 training 1.670 inference 2.054 
+ecoflex_v05_d512_cw16_m1024: bench [2 cache] ucihar: PASS; us/sample: encoding 13.808 training 13.303 inference 14.816 
+ecoflex_v05_d512_cw16_m1024: bench [3 cache and one reset] cardio: PASS; us/sample: encoding 0.975 training 1.294 inference 1.694 
+ecoflex_v05_d512_cw16_m1024: bench [3 cache and one reset] emg: PASS; us/sample: encoding 1.135 training 1.672 inference 2.052 
+ecoflex_v05_d512_cw16_m1024: bench [3 cache and one reset] ucihar: PASS; us/sample: encoding 13.780 training 13.303 inference 14.832 
+ecoflex_v05_d512_cw16_m1024: bench [4 cache and largest batch] cardio: PASS; us/sample: encoding 0.975 training 1.296 inference 1.696 
+ecoflex_v05_d512_cw16_m1024: bench [4 cache and largest batch] emg: PASS; us/sample: encoding 1.133 training 1.354 inference 2.044 
+ecoflex_v05_d512_cw16_m1024: bench [4 cache and largest batch] ucihar: PASS; us/sample: encoding 13.779 training 13.263 inference 14.829 
+ecoflex_v05_d256_cw16_m1024: self-tests: v0.5 pass
+ecoflex_v05_d256_cw16_m1024: bench [1 as v0.4] cardio: PASS; us/sample: encoding 0.910 training 1.082 inference 1.278 
+ecoflex_v05_d256_cw16_m1024: bench [1 as v0.4] emg: PASS; us/sample: encoding 1.079 training 1.332 inference 1.577 
+ecoflex_v05_d256_cw16_m1024: bench [1 as v0.4] ucihar: PASS; us/sample: encoding 13.713 training 13.136 inference 14.310 
+ecoflex_v05_d256_cw16_m1024: bench [2 cache] cardio: PASS; us/sample: encoding 0.910 training 1.125 inference 1.327 
+ecoflex_v05_d256_cw16_m1024: bench [2 cache] emg: PASS; us/sample: encoding 1.070 training 1.368 inference 1.580 
+ecoflex_v05_d256_cw16_m1024: bench [2 cache] ucihar: PASS; us/sample: encoding 13.736 training 13.155 inference 14.313 
+ecoflex_v05_d256_cw16_m1024: bench [3 cache and one reset] cardio: PASS; us/sample: encoding 0.911 training 1.125 inference 1.326 
+ecoflex_v05_d256_cw16_m1024: bench [3 cache and one reset] emg: PASS; us/sample: encoding 1.071 training 1.368 inference 1.579 
+ecoflex_v05_d256_cw16_m1024: bench [3 cache and one reset] ucihar: PASS; us/sample: encoding 13.728 training 13.158 inference 14.308 
+ecoflex_v05_d256_cw16_m1024: bench [4 cache and largest batch] cardio: PASS; us/sample: encoding 0.912 training 1.122 inference 1.327 
+ecoflex_v05_d256_cw16_m1024: bench [4 cache and largest batch] emg: PASS; us/sample: encoding 1.068 training 1.209 inference 1.570 
+ecoflex_v05_d256_cw16_m1024: bench [4 cache and largest batch] ucihar: PASS; us/sample: encoding 13.709 training 13.128 inference 14.297 

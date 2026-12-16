@@ -1,0 +1,86 @@
+# Evaluation of EcoFlex-HDP+
+
+This folder holds the programs, scripts, and results of the evaluation with RTL v0.5 on the PYNQ-Z1 board.
+
+| Measurement | Script | Result file in `results/` | Values of the figure in `figures/data/` |
+|---|---|---|---|
+| Three recognition tasks (image, voice, language) with the control signals from the CPU and with the sequencer | `board/ecoflex_v05_board/run_v05.sh` | `v05_tasks.csv` | `seq_time.csv` |
+| Encoding in three ways: method of EcoFlex-HDP, sequencer with one sample per transfer, sequencer with 4096 samples per transfer | `board/ecoflex_cmp14_board/run_cmp14.sh` | `cmp14.csv` | `encoding_ways.csv` |
+| Time for each sample of encoding, learning, and inference with 1024, 512, and 256 bits | `board/ecoflex_v05b_board/run_v05b.sh` | `v05b_bench.csv` | `sample_time.csv` |
+| Trained vectors on the board | `board/ecoflex_v05c_board/run_v05c.sh` | `v05c_bench.csv` | |
+| Accuracy with random and trained vectors (software model) | `train/run_ldc.py` | | `accuracy.csv`, `largest_class.csv` |
+| FPGA resources | `../fpga/run_v05.tcl` | | `resources.csv` |
+
+The `*_summary.txt` files in `results/` are the summaries that the scripts wrote on the board. Times in the figures are medians of five repetitions.
+
+## Board programs (`board/`)
+
+The four folders are the packages as they were run on the board. Each folder holds the version of the library and of `hdc_bench.c` with which it was run, so the same file can differ between the folders. `../lib` holds the latest version of the library.
+
+To run a package:
+
+1. Copy the four folders to the board and keep them next to each other, because the later scripts look for the bitstreams of the earlier ones.
+2. Put the bitstreams and their `.hwh` files into the folders:
+   - `ecoflex_v05_board/`: `ecoflex_v05_cw16_m1024`, `ecoflex_v05_cw26_m1024`, `ecoflex_v05_cw26_m512`
+   - `ecoflex_v05b_board/`: `ecoflex_v05_d512_cw16_m1024`, `ecoflex_v05_d256_cw16_m1024`
+3. Make the dataset files (see below) and copy `data_cardio.bin`, `data_emg.bin`, and `data_ucihar.bin` into each of the four folders. Without these files, `run_v05.sh` and `run_v05b.sh` use synthetic data of the same shapes.
+4. Build `u-dma-buf.ko` on the board and put the folder `udmabuf-master` next to the four folders, or set `KO` to the path of the module.
+5. As root, in the PYNQ environment, run the script of the folder, for example `bash run_v05b.sh`.
+
+Each script loads the bitstreams one after another with the PYNQ `Overlay` class, loads u-dma-buf, compiles the programs on the board, runs the self-tests and the measurements, compares every result of the HPU with the software model in `hdc_v05.h`, and writes `*_results.tgz` into its folder.
+
+Settings through environment variables:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `REPS` | repetitions of each measurement | 5 |
+| `KO` | path of `u-dma-buf.ko` | `../udmabuf-master/u-dma-buf.ko` |
+| `REPO` | path of this repository, for the three recognition tasks in `run_v05.sh` (their data are in `test/application`) | a folder named `EcoFlex-HDP*` next to the package |
+| `FLAGS` | compiler flags; `-DHDC_STUB` runs the scripts on a PC without the HPU, with the software model only | `-DHDC_DEVMEM` |
+
+## Datasets
+
+The dataset files are not in this repository. `board/ecoflex_v05_board/make_data.py` makes them from the public files:
+
+- UCIHAR: Human Activity Recognition Using Smartphones, UCI Machine Learning Repository (id 240), the files `X_train.txt`, `y_train.txt`, `X_test.txt`, and `y_test.txt`
+- CARDIO: Cardiotocography, UCI Machine Learning Repository (id 193), the raw data sheet of `CTG.xls` saved as CSV
+- EMG: `dataset.mat` of https://github.com/abbas-rahimi/HDC-EMG
+
+```
+python3 board/ecoflex_v05_board/make_data.py --ucihar <folder> --ctg <file.csv> --out data
+python3 board/ecoflex_v05_board/make_data.py --emg <dataset.mat> --emg-subjects 1 --out data
+```
+
+The EMG file of the evaluation holds the first subject. The script prints the sizes of the files and the first digits of their SHA-256 values. The files of the evaluation have the following values.
+
+| File | Train samples | Test samples | SHA-256 |
+|---|---|---|---|
+| `data_cardio.bin` | 1701 | 425 | `6cf24cbc97d2b6b5048a77041a1ffc0a72234302eb71ebfde6919bfa6c349152` |
+| `data_emg.bin` | 12388 | 37169 | `9a733039b4fc4a82960178d6b92678fab16b063479c668848fb9863ccd4c95b9` |
+| `data_ucihar.bin` | 7352 | 2947 | `e33390f2756c3e0d6b825149fa4bec4b79e783512df3d51106e0775b081a730f` |
+
+## Training of the vectors (`train/`)
+
+`ldc_train.py` trains the feature vectors, the level vectors, and the class vectors together on a PC (NumPy and SciPy). `run_ldc.py` runs one job for each vector length and seed and writes the item memory image (`im_*.bin`) and the class vectors (`cv_*.bin`) that `hdc_bench` loads into the HPU. The dataset files are read from `eval/data`, or from the folder in `HDC_DATA`.
+
+```
+python3 train/run_ldc.py <output folder> ucihar 12  256,512,1024 0,1,2,3,4 2
+python3 train/run_ldc.py <output folder> cardio 150 256,512,1024 0,1,2,3,4 2
+```
+
+The arguments are the output folder, the dataset, the number of epochs, the vector lengths, the seeds, and the number of processes. `ldc_check.c` computes the accuracy of the trained vectors with the software model in `hdc_v05.h`:
+
+```
+gcc -O2 -DHDC_DIM=1024 -I../lib -o ldc_check train/ldc_check.c
+./ldc_check data/data_ucihar.bin <im file> <cv file>
+```
+
+The files `im_*.bin` and `cv_*.bin` in `board/ecoflex_v05c_board` are the vectors of seed 0 that were run on the board.
+
+## Figures (`figures/`)
+
+```
+python3 figures/plot_results.py
+```
+
+The script reads `figures/data/*.csv` and writes five PDF files to `figures/out`. It needs Matplotlib and pandas and uses the Liberation Sans font.

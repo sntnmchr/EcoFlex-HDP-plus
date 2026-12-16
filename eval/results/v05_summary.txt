@@ -1,0 +1,43 @@
+ecoflex_v05_cw16_m1024: self-tests: legacy pass, sequencer pass, v0.5 pass
+ecoflex_v05_cw16_m1024: bench [1 as v0.4] cardio-shape: PASS; us/sample: encoding 1.104 training 1.517 inference 2.796 
+ecoflex_v05_cw16_m1024: bench [1 as v0.4] emg-shape: PASS; us/sample: encoding 1.264 training 1.655 inference 4.042 
+ecoflex_v05_cw16_m1024: bench [1 as v0.4] ucihar-shape: PASS; us/sample: encoding 13.966 training 13.721 inference 17.115 
+ecoflex_v05_cw16_m1024: bench [1 as v0.4] cardio: PASS; us/sample: encoding 1.103 training 1.584 inference 2.793 
+ecoflex_v05_cw16_m1024: bench [1 as v0.4] emg: PASS; us/sample: encoding 1.263 training 2.151 inference 4.073 
+ecoflex_v05_cw16_m1024: bench [1 as v0.4] ucihar: PASS; us/sample: encoding 13.882 training 13.573 inference 17.341 
+ecoflex_v05_cw16_m1024: bench [2 cache] cardio: PASS; us/sample: encoding 1.104 training 1.629 inference 2.219 
+ecoflex_v05_cw16_m1024: bench [2 cache] emg: PASS; us/sample: encoding 1.263 training 2.251 inference 2.696 
+ecoflex_v05_cw16_m1024: bench [2 cache] ucihar: PASS; us/sample: encoding 13.994 training 13.596 inference 15.381 
+ecoflex_v05_cw16_m1024: bench [3 cache, one reset] cardio: PASS; us/sample: encoding 1.103 training 1.622 inference 2.220 
+ecoflex_v05_cw16_m1024: bench [3 cache, one reset] emg: PASS; us/sample: encoding 1.263 training 2.246 inference 2.699 
+ecoflex_v05_cw16_m1024: bench [3 cache, one reset] ucihar: PASS; us/sample: encoding 13.962 training 13.600 inference 15.382 
+ecoflex_v05_cw26_m1024: self-tests: legacy pass, sequencer pass, v0.5 pass
+ecoflex_v05_cw26_m1024: three tasks: results identical
+ecoflex_v05_cw26_m1024: bench [1 as v0.4] cardio-shape: PASS; us/sample: encoding 1.103 training 1.521 inference 2.794 
+ecoflex_v05_cw26_m1024: bench [1 as v0.4] emg-shape: PASS; us/sample: encoding 1.263 training 1.651 inference 4.105 
+ecoflex_v05_cw26_m1024: bench [1 as v0.4] ucihar-shape: PASS; us/sample: encoding 13.908 training 13.734 inference 17.253 
+ecoflex_v05_cw26_m1024: bench [1 as v0.4] cardio: PASS; us/sample: encoding 1.103 training 1.583 inference 2.793 
+ecoflex_v05_cw26_m1024: bench [1 as v0.4] emg: PASS; us/sample: encoding 1.263 training 2.196 inference 4.082 
+ecoflex_v05_cw26_m1024: bench [1 as v0.4] ucihar: PASS; us/sample: encoding 13.942 training 13.568 inference 17.272 
+ecoflex_v05_cw26_m1024: bench [2 cache] cardio: PASS; us/sample: encoding 1.104 training 1.631 inference 2.220 
+ecoflex_v05_cw26_m1024: bench [2 cache] emg: PASS; us/sample: encoding 1.263 training 2.265 inference 2.693 
+ecoflex_v05_cw26_m1024: bench [2 cache] ucihar: PASS; us/sample: encoding 13.935 training 13.602 inference 15.482 
+ecoflex_v05_cw26_m1024: bench [3 cache, one reset] cardio: PASS; us/sample: encoding 1.104 training 1.625 inference 2.222 
+ecoflex_v05_cw26_m1024: bench [3 cache, one reset] emg: PASS; us/sample: encoding 1.263 training 2.281 inference 2.726 
+ecoflex_v05_cw26_m1024: bench [3 cache, one reset] ucihar: PASS; us/sample: encoding 13.918 training 13.596 inference 15.512 
+ecoflex_v05_cw26_m512: self-tests: legacy pass, sequencer pass, v0.5 pass
+ecoflex_v05_cw26_m512: three tasks: results identical
+ecoflex_v05_cw26_m512: bench [1 as v0.4] cardio-shape: PASS; us/sample: encoding 1.102 training 1.519 inference 2.797 
+ecoflex_v05_cw26_m512: bench [1 as v0.4] emg-shape: PASS; us/sample: encoding 1.264 training 1.652 inference 4.049 
+ecoflex_v05_cw26_m512: bench [1 as v0.4] cardio: PASS; us/sample: encoding 1.102 training 1.512 inference 2.794 
+ecoflex_v05_cw26_m512: bench [1 as v0.4] emg: PASS; us/sample: encoding 1.263 training 2.146 inference 4.069 
+ecoflex_v05_cw26_m512: bench [2 cache] cardio: PASS; us/sample: encoding 1.103 training 1.555 inference 2.224 
+ecoflex_v05_cw26_m512: bench [2 cache] emg: PASS; us/sample: encoding 1.263 training 2.234 inference 2.698 
+ecoflex_v05_cw26_m512: bench [3 cache, one reset] cardio: PASS; us/sample: encoding 1.104 training 1.555 inference 2.221 
+ecoflex_v05_cw26_m512: bench [3 cache, one reset] emg: PASS; us/sample: encoding 1.263 training 2.239 inference 2.697 
+ecoflex_v05_cw26_m512: image     exec legacy 3.2728, sequencer 0.6688, ratio 4.89
+ecoflex_v05_cw26_m512: voice     exec legacy 0.3680, sequencer 0.1110, ratio 3.31
+ecoflex_v05_cw26_m512: language  exec legacy 0.3064, sequencer 0.0731, ratio 4.19
+ecoflex_v05_cw26_m1024: image     exec legacy 3.2659, sequencer 0.6688, ratio 4.88
+ecoflex_v05_cw26_m1024: voice     exec legacy 0.3673, sequencer 0.1108, ratio 3.32
+ecoflex_v05_cw26_m1024: language  exec legacy 0.3061, sequencer 0.0731, ratio 4.18

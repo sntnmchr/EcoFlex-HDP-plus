@@ -1,0 +1,7 @@
+task,method,exec_s,transfer_hpu_s,cpu_s,reported_s
+image,cpu,3.265904,0.571017,2.694888,3.452
+image,sequencer,0.668787,0.657857,0.010930,
+language,cpu,0.306076,0.072268,0.233808,0.345
+language,sequencer,0.073148,0.072277,0.000871,
+voice,cpu,0.367302,0.083180,0.284123,0.380
+voice,sequencer,0.110790,0.089829,0.020962,

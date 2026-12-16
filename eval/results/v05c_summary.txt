@@ -1,0 +1,15 @@
+ecoflex_v05_cw16_m1024: self-test v0.5 pass
+ecoflex_v05_cw16_m1024: bench [2 cache] cardio: PASS; us/sample: encoding 1.103 training 1.626 inference 2.218 ; accuracy % with one-pass class vectors 76.24
+ecoflex_v05_cw16_m1024: bench [5 cache and trained item memory] cardio: PASS; us/sample: encoding 1.104 training 1.626 inference 2.220 ; accuracy % with one-pass class vectors 84.00, with the trained class vectors 90.12
+ecoflex_v05_cw16_m1024: bench [2 cache] ucihar: PASS; us/sample: encoding 13.916 training 13.598 inference 15.487 ; accuracy % with one-pass class vectors 73.33
+ecoflex_v05_cw16_m1024: bench [5 cache and trained item memory] ucihar: PASS; us/sample: encoding 13.924 training 13.593 inference 15.513 ; accuracy % with one-pass class vectors 92.67, with the trained class vectors 93.21
+ecoflex_v05_d512_cw16_m1024: self-test v0.5 pass
+ecoflex_v05_d512_cw16_m1024: bench [2 cache] cardio: PASS; us/sample: encoding 0.977 training 1.292 inference 1.697 ; accuracy % with one-pass class vectors 72.71
+ecoflex_v05_d512_cw16_m1024: bench [5 cache and trained item memory] cardio: PASS; us/sample: encoding 0.975 training 1.286 inference 1.696 ; accuracy % with one-pass class vectors 84.47, with the trained class vectors 89.41
+ecoflex_v05_d512_cw16_m1024: bench [2 cache] ucihar: PASS; us/sample: encoding 13.797 training 13.299 inference 14.820 ; accuracy % with one-pass class vectors 68.10
+ecoflex_v05_d512_cw16_m1024: bench [5 cache and trained item memory] ucihar: PASS; us/sample: encoding 13.790 training 13.303 inference 14.794 ; accuracy % with one-pass class vectors 94.13, with the trained class vectors 94.06
+ecoflex_v05_d256_cw16_m1024: self-test v0.5 pass
+ecoflex_v05_d256_cw16_m1024: bench [2 cache] cardio: PASS; us/sample: encoding 0.912 training 1.124 inference 1.327 ; accuracy % with one-pass class vectors 76.00
+ecoflex_v05_d256_cw16_m1024: bench [5 cache and trained item memory] cardio: PASS; us/sample: encoding 0.910 training 1.120 inference 1.329 ; accuracy % with one-pass class vectors 84.24, with the trained class vectors 91.29
+ecoflex_v05_d256_cw16_m1024: bench [2 cache] ucihar: PASS; us/sample: encoding 13.739 training 13.156 inference 14.318 ; accuracy % with one-pass class vectors 63.15
+ecoflex_v05_d256_cw16_m1024: bench [5 cache and trained item memory] ucihar: PASS; us/sample: encoding 13.715 training 13.159 inference 14.320 ; accuracy % with one-pass class vectors 93.89, with the trained class vectors 93.32
