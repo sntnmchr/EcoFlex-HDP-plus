@@ -6,7 +6,10 @@ module stream_ctrl
     #(
 
          // コア数 (デバッグ用)
-         parameter CORENUM = 16
+         parameter CORENUM = 16,
+
+         // ハイパーベクトルの32bit語数 - 1
+         parameter WI = 31
 
      )
      (
@@ -16,13 +19,17 @@ module stream_ctrl
          input wire                             rst,
          input wire                             last,
          input wire                             dst_ready,
+         // 1のとき、送信中の結果の最後の語にTLASTを付けない (結果を続けて送る)
+         input wire                             cont,
 
 
          // out
          output reg                             dst_valid,
-         output reg                             dst_last,
+         output wire                            dst_last,
+         // 結果の最後の語が受け取られた次のサイクルに1
+         output reg                             done,
          output logic                           stream_v,
-         output wire [ 4:0 ]                    stream_i
+         output wire [ ( ( WI == 0 ) ? 1 : $clog2( WI + 1 ) ) - 1:0 ]  stream_i
 
      );
 
@@ -214,12 +221,17 @@ module stream_ctrl
     wire                last_stream;
 
     // 各コアで違う結果を返したい時に使うかも？
-    agu #( .W( 5 ) ) agu_stream_i
+    localparam WIW = ( WI == 0 ) ? 1 : $clog2( WI + 1 );
+
+    // 最後の語の番号
+    localparam [ WIW-1:0 ] FIN = WI;
+
+    agu #( .W( WIW ) ) agu_stream_i
         (
 
             // in
-            .ini( 5'd0 ),
-            .fin( 5'd31 ),
+            .ini( { WIW{ 1'b0 } } ),
+            .fin( FIN ),
             .start( start ),
             .clk( clk ),
             .rst( rst ),
@@ -238,17 +250,37 @@ module stream_ctrl
 
     // 引き金: stream_activeとlast_stream
     // dst_validが立つ & 最後のストリームの時立たせる
+    reg         dst_last_i;
+
     always_ff @( posedge clk ) begin
 
                   if ( rst ) begin
 
-                      dst_last <= 1'b0;
+                      dst_last_i <= 1'b0;
 
                   end
 
                   else if ( dst_ready ) begin
 
-                      dst_last <= stream_active & last_stream;
+                      dst_last_i <= stream_active & last_stream;
+
+                  end
+
+              end;
+
+    assign dst_last = dst_last_i & ~cont;
+
+    always_ff @( posedge clk ) begin
+
+                  if ( rst ) begin
+
+                      done <= 1'b0;
+
+                  end
+
+                  else begin
+
+                      done <= dst_valid & dst_last_i & dst_ready;
 
                   end
 

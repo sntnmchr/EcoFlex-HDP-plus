@@ -10,7 +10,11 @@ module central_core
 
          parameter THREADS = 10,
 
-         parameter WI = 31
+         // ハイパーベクトルの32bit語数 - 1  ( ( DIM + 1 ) / 32 - 1 )
+         parameter WI = 31,
+
+         // アイテムメモリのアドレス幅 (9: 512語、10: 1024語)
+         parameter IAW = 9
 
      )
      (
@@ -40,7 +44,7 @@ module central_core
 
     // アイテムメモリ
     (* ram_style = "block" *)
-    reg [ DIM:0 ]           item_memory [ 0:511 ];
+    reg [ DIM:0 ]           item_memory [ 0:( 1 << IAW ) - 1 ];
 
 
     // アイテムメモリーからロードしたデータの一時格納場所
@@ -59,7 +63,7 @@ module central_core
                   // 読み出し
                   // 常に垂れ流しで読み出しでOK
                   // (必要ない場合は使わない)
-                  reg_0 <= item_memory[ get_d[ 8:0 ] ];
+                  reg_0 <= item_memory[ get_d[ IAW-1:0 ] ];
 
               end;
 
@@ -156,10 +160,8 @@ module central_core
 
     wire [ DIM:0 ]          permute_reg_result;
 
-    // 次元数可変
-    // permute #( .DIM( 31 ) ) permute
 
-    permute #( .DIM( 1023 ) ) permute
+    permute #( .DIM( DIM ) ) permute
             (
 
                 // in
@@ -383,7 +385,9 @@ module central_core
 
                   end
 
-                  else if ( item_a_tmp == WI ) begin
+                  // 最後の語を受け取ったときだけ立てる
+                  // (DATE版は get_c を見ていなかったので、入力が止まるとアイテムメモリが壊れた)
+                  else if ( get_c & ( item_a_tmp == WI ) ) begin
 
                       update_item <= 1'd1;
 
@@ -401,7 +405,7 @@ module central_core
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-    reg [ 8:0 ]                 item_a;
+    reg [ IAW-1:0 ]             item_a;
 
     always_ff @( posedge clk ) begin
 
@@ -413,7 +417,7 @@ module central_core
 
                   else if ( update_item ) begin
 
-                      item_a <= item_a + 9'd1;
+                      item_a <= item_a + 1'b1;
 
                   end
 
@@ -425,8 +429,9 @@ module central_core
 
     // 32bitのランダム値の生成数
     // (1024bitのハイパーベクトルが生成される場合、32個生成）
-    // (現状最大で32個なので、5bit幅)
-    reg [ 4:0 ]       item_a_tmp;
+    localparam WIW = ( WI == 0 ) ? 1 : $clog2( WI + 1 );
+
+    reg [ WIW-1:0 ]   item_a_tmp;
 
     always_ff @( posedge clk ) begin
 
@@ -440,13 +445,13 @@ module central_core
 
                       if ( item_a_tmp == WI ) begin
 
-                          item_a_tmp <= 5'd0;
+                          item_a_tmp <= 0;
 
                       end
 
                       else begin
 
-                          item_a_tmp <= item_a_tmp + 5'd1;
+                          item_a_tmp <= item_a_tmp + 1'b1;
 
                       end
 
@@ -456,7 +461,7 @@ module central_core
 
 
 
-    // (ハイパーベクトル次元数が1024なら、31回別々に格納する)
+    // (ハイパーベクトル次元数が1024なら、32回に分けて格納する)
     reg [ DIM:0 ]       rand_num;
 
     always_ff @( posedge clk ) begin
@@ -469,198 +474,8 @@ module central_core
 
                   else if ( com & get_c ) begin
 
-                      // 次元数可変
-                      if ( item_a_tmp == 0 ) begin
-
-                          rand_num[ 31:0 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 1 ) begin
-
-                          rand_num[ 63:32 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 2 ) begin
-
-                          rand_num[ 95:64 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 3 ) begin
-
-                          rand_num[ 127:96 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 4 ) begin
-
-                          rand_num[ 159:128 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 5 ) begin
-
-                          rand_num[ 191:160 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 6 ) begin
-
-                          rand_num[ 223:192 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 7 ) begin
-
-                          rand_num[ 255:224 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 8 ) begin
-
-                          rand_num[ 287:256 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 9 ) begin
-
-                          rand_num[ 319:288 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 10 ) begin
-
-                          rand_num[ 351:320 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 11 ) begin
-
-                          rand_num[ 383:352 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 12 ) begin
-
-                          rand_num[ 415:384 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 13 ) begin
-
-                          rand_num[ 447:416 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 14 ) begin
-
-                          rand_num[ 479:448 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 15 ) begin
-
-                          rand_num[ 511:480 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 16 ) begin
-
-                          rand_num[ 543:512 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 17 ) begin
-
-                          rand_num[ 575:544 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 18 ) begin
-
-                          rand_num[ 607:576 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 19 ) begin
-
-                          rand_num[ 639:608 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 20 ) begin
-
-                          rand_num[ 671:640 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 21 ) begin
-
-                          rand_num[ 703:672 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 22 ) begin
-
-                          rand_num[ 735:704 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 23 ) begin
-
-                          rand_num[ 767:736 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 24 ) begin
-
-                          rand_num[ 799:768 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 25 ) begin
-
-                          rand_num[ 831:800 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 26 ) begin
-
-                          rand_num[ 863:832 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 27 ) begin
-
-                          rand_num[ 895:864 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 28 ) begin
-
-                          rand_num[ 927:896 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 29 ) begin
-
-                          rand_num[ 959:928 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 30 ) begin
-
-                          rand_num[ 991:960 ] <= get_d_all[ 31:0 ];
-
-                      end
-
-                      else if ( item_a_tmp == 31 ) begin
-
-                          rand_num[ 1023:992 ] <= get_d_all[ 31:0 ];
-
-                      end
+                      // item_a_tmp 番目の32bitに入れる
+                      rand_num[ 32 * item_a_tmp +: 32 ] <= get_d_all[ 31:0 ];
 
                   end
 

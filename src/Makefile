@@ -30,6 +30,7 @@ DESIGN_SRC = \
 ./main/buffer_ctrl.sv \
 ./main/core.sv \
 ./main/central_core.sv \
+./main/seq.sv \
 ./kit/counter.sv \
 ./kit/selector.sv \
 ./kit/agu.sv \

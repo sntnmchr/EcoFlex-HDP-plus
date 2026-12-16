@@ -73,24 +73,22 @@ module top
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-    // 次元数可変
-    // 32次元 -----------------
-    // parameter DIM = 31;
-    // -----------------------
-
-    // 1024次元 ---------------
+    // ハイパーベクトルの次元数 - 1
+    //      次元数は32以上の2のべき乗 (32, 64, ..., 1024, ...)
     parameter DIM = 1023;
-    // -----------------------
 
+    // アイテムメモリのアドレス幅 (9: 512語、10: 1024語)
+    parameter IAW = 9;
 
-    // 次元数可変
-    // 32次元 -----------------
-    // parameter WI = 0;
-    // -----------------------
+    // 多数決のカウンタのビット幅 (符号つき。1本の結果へ足せる本数は 2^(CW-1) - 1 まで。あふれの検出はない)
+    //      26: 約3355万本 (従来の値)、16: 32767本
+    parameter CW = 26;
 
-    // 1024次元 ---------------
-    // parameter WI = 31;
-    // -----------------------
+    // ハイパーベクトルの32bit語数 - 1
+    localparam WI = ( DIM + 1 ) / 32 - 1;
+
+    // 語の番号のビット幅
+    localparam WIW = ( WI < 2 ) ? 1 : ( WI < 4 ) ? 2 : ( WI < 8 ) ? 3 : ( WI < 16 ) ? 4 : ( WI < 32 ) ? 5 : ( WI < 64 ) ? 6 : ( WI < 128 ) ? 7 : 8;
 
 
     // コア数可変
@@ -100,6 +98,83 @@ module top
 
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+    // シーケンサ ------------------------------------------------
+    // seq = 1 のとき、S_AXIS は入力データのバイト列で、命令はシーケンサが作る
+    wire                seq_en;
+    wire                seq_ready;
+    wire                seq_valid;
+    wire [ 31:0 ]       seq_data;
+    wire                seq_halted;
+    wire [ 4:0 ]        seq_pc;
+    wire                prog_we;
+
+    // 結果を続けて送る (v0.5)
+    //      シーケンサのEMITで結果を送り、送り終わったら多数決のカウンタを消して次へ進む
+    wire                emit_act;
+    wire                emit_cont;
+    wire                res_done;
+    // 多数決のカウンタのリセット (run = 0 の間と、EMITの結果を送り終わった直後)
+    reg                 cnt_rst;
+    reg                 emit_done_r;
+
+    // (cnt_rst と emit_done_r は、run と keep の宣言のあとで作る)
+
+    // HDコアへ渡す語
+    // 従来の動作でもシーケンサでも、レジスタを1段通してからHDコアへ渡す
+    // (従来の動作では S_AXIS_TREADY が常に1なので、1サイクル遅れるだけで語の並びは変わらない)
+    reg                 inst_valid;
+    reg [ 31:0 ]        inst_data;
+    wire                get_ready_legacy;
+
+    always @( posedge AXIS_ACLK ) begin
+
+        if ( ~AXIS_ARESETN ) begin
+
+            inst_valid <= 1'b0;
+            inst_data <= 32'd0;
+
+        end
+
+        else begin
+
+            inst_valid <= seq_en ? seq_valid : S_AXIS_TVALID;
+            inst_data <= seq_en ? seq_data : S_AXIS_TDATA[ 31:0 ];
+
+        end
+
+    end
+
+    assign S_AXIS_TREADY = seq_en ? seq_ready : get_ready_legacy;
+
+    seq seq
+        (
+
+            // in
+            .clk( AXIS_ACLK ),
+            .rst( ~seq_en ),
+            .wclk( S_AXI_ACLK ),
+            .prog_we( prog_we ),
+            .prog_wa( write_addr[ 6:2 ] ),
+            .prog_wd( write_data[ 31:0 ] ),
+            .s_valid( S_AXIS_TVALID ),
+            .s_last( S_AXIS_TLAST ),
+            .s_data( S_AXIS_TDATA[ 31:0 ] ),
+            .emit_done( emit_done_r ),
+
+
+            // out
+            .s_ready( seq_ready ),
+            .o_valid( seq_valid ),
+            .o_data( seq_data[ 31:0 ] ),
+            .halted( seq_halted ),
+            .pc_out( seq_pc[ 4:0 ] ),
+            .emit_act( emit_act ),
+            .emit_cont( emit_cont )
+
+        );
+    // -----------------------------------------------------------
 
 
     wire        get_v;
@@ -115,11 +190,11 @@ module top
                    .clk( AXIS_ACLK ),
                    .run( run ),
                    .com( com ),
-                   .get_valid( S_AXIS_TVALID ),
+                   .get_valid( inst_valid ),
 
 
                    // out
-                   .get_ready( S_AXIS_TREADY ),
+                   .get_ready( get_ready_legacy ),
                    .get_v( get_v ),
                    .exec( exec ),
                    .get_c( get_c )
@@ -135,13 +210,12 @@ module top
 
     // コア数可変
     // 次元数可変
-    // buffer_ctrl #( .DIM( 31 ), .CORENUM( 8 ) ) buffer_ctrl
-    buffer_ctrl #( .DIM( 1023 ), .CORENUM( 2 ) ) buffer_ctrl
+    buffer_ctrl #( .DIM( DIM ), .WI( WI ), .CORENUM( 2 ), .CW( CW ) ) buffer_ctrl
                 (
 
                     // in
                     .clk( AXIS_ACLK ),
-                    .rst( ~run ),
+                    .rst( cnt_rst ),
                     // 1コア
                     // .core_result_1( core_result ),
                     // コア数可変
@@ -181,7 +255,7 @@ module top
                     .store( store[ CORENUM-1:0 ] ),
                     .store_flag( store_flag ),
                     .stream_v( stream_v ),
-                    .stream_i( stream_i[ 4:0 ] ),
+                    .stream_i( stream_i[ WIW-1:0 ] ),
 
 
                     // out
@@ -201,10 +275,10 @@ module top
     // counterの値(sign_bit)をM_AXIS_TDATAに格納するタイミングを知らせる役割
     wire                stream_v;
 
-    wire [ 4:0 ]          stream_i;
+    wire [ WIW-1:0 ]      stream_i;
 
     // コア数可変
-    stream_ctrl #( .CORENUM( 2 ) ) stream_ctrl
+    stream_ctrl #( .CORENUM( 2 ), .WI( WI ) ) stream_ctrl
                 (
 
                     // in
@@ -214,13 +288,15 @@ module top
                     .last( last ),
                     // .last( last ),
                     .dst_ready( M_AXIS_TREADY ),
+                    .cont( emit_cont ),
 
 
                     // out
                     .dst_valid( M_AXIS_TVALID ),
                     .dst_last( M_AXIS_TLAST ),
+                    .done( res_done ),
                     .stream_v( stream_v ),
-                    .stream_i( stream_i[ 4:0 ] )
+                    .stream_i( stream_i[ WIW-1:0 ] )
 
                 );
 
@@ -250,8 +326,7 @@ module top
 
             // 次元数可変
             // スレッド数可変
-            // core #( .DIM( 31 ), .THREADS( 5 ) ) core
-            core #( .DIM( 1023 ), .THREADS( 5 ), .WI( 31 ) ) core
+            core #( .DIM( DIM ), .THREADS( 5 ), .WI( WI ), .IAW( IAW ) ) core
                  (
 
                      // in
@@ -261,8 +336,8 @@ module top
                      .get_v( get_v ),
                      .get_c( get_c ),
                      // 16bit命令
-                     .get_d_tmp( S_AXIS_TDATA[ 15+16*i:16*i ] ),
-                     .get_d_all( S_AXIS_TDATA[ 31:0 ] ),
+                     .get_d_tmp( inst_data[ 15+16*i:16*i ] ),
+                     .get_d_all( inst_data[ 31:0 ] ),
                      .exec( exec ),
 
 
@@ -287,7 +362,7 @@ module top
     wire                            last;
 
 
-    central_core #( .DIM( 1023 ), .THREADS( 5 ), .WI( 31 ) ) central_core
+    central_core #( .DIM( DIM ), .THREADS( 5 ), .WI( WI ), .IAW( IAW ) ) central_core
                  (
 
                      // in
@@ -297,8 +372,8 @@ module top
                      .get_v( get_v ),
                      .get_c( get_c ),
                      // 16bit命令
-                     .get_d( S_AXIS_TDATA[ 15:0 ] ),
-                     .get_d_all( S_AXIS_TDATA[ 31:0 ] ),
+                     .get_d( inst_data[ 15:0 ] ),
+                     .get_d_all( inst_data[ 31:0 ] ),
                      .exec( exec ),
 
 
@@ -394,7 +469,7 @@ module top
                 // go AWW
                 state <= 4'b0011;
                 write_addr[ 11:2 ] <= S_AXI_AWADDR[ 11:2 ];
-                write_data[ 1:0 ] <= S_AXI_WDATA[ 1:0 ];
+                write_data[ 31:0 ] <= S_AXI_WDATA[ 31:0 ];
 
             end
 
@@ -410,7 +485,7 @@ module top
 
                 // go W
                 state <= 4'b0010;
-                write_data[ 1:0 ] <= S_AXI_WDATA[ 1:0 ];
+                write_data[ 31:0 ] <= S_AXI_WDATA[ 31:0 ];
 
             end
 
@@ -431,7 +506,7 @@ module top
 
                 // go AWW
                 state <= 4'b0011;
-                write_data[ 1:0 ] <= S_AXI_WDATA[ 1:0 ];
+                write_data[ 31:0 ] <= S_AXI_WDATA[ 31:0 ];
 
             end
 
@@ -511,6 +586,36 @@ module top
     // com ... 書き込みモードで１を代入
     reg                 com;
     reg                 run;
+    // seq ... シーケンサを使う (書き込みデータのビット2)
+    reg                 seq_r;
+    // keep ... run = 0 の間も多数決のカウンタを消さない (書き込みデータのビット3、v0.5)
+    //          アイテムメモリを入れ替えながら、1本の結果へ足し続けるときに使う
+    reg                 keep_r;
+
+    assign seq_en  = run & seq_r & ~com;
+
+    // プログラムメモリ (アドレス 0x100 - 0x17C)
+    assign prog_we = register_wflag & ( write_addr[ 9:7 ] == 3'b010 );
+
+    // 多数決のカウンタのリセットと、EMITの待ちを解く信号 (v0.5)
+    //      リセットは、run = 0 の間 (keep = 1 のときを除く) と、EMITの結果を送り終わった次のサイクル
+    always @( posedge AXIS_ACLK ) begin
+
+        if ( ~AXIS_ARESETN ) begin
+
+            cnt_rst <= 1'b1;
+            emit_done_r <= 1'b0;
+
+        end
+
+        else begin
+
+            cnt_rst <= ( ~run & ~keep_r ) | ( res_done & emit_act );
+            emit_done_r <= res_done & emit_act;
+
+        end
+
+    end
 
     //================================================================
 
@@ -521,7 +626,7 @@ module top
         // 初期化
         if ( ~S_AXI_ARESETN ) begin
 
-            { com, run } <= 2'b00;
+            { keep_r, seq_r, com, run } <= 4'b0000;
 
         end
 
@@ -533,7 +638,7 @@ module top
 
                 // アドレス０
                 10'd00:
-                    { com, run } <= write_data[ 1:0 ];
+                    { keep_r, seq_r, com, run } <= write_data[ 3:0 ];
 
                 // 上記アドレス以外は何もしない
                 default:
@@ -560,7 +665,11 @@ module top
 
                 // アドレス０
                 10'h00:
-                    S_AXI_RDATA[ 1:0 ] <= { com, run };
+                    S_AXI_RDATA <= { 28'd0, keep_r, seq_r, com, run };
+
+                // アドレス４ (シーケンサの状態)
+                10'h04:
+                    S_AXI_RDATA <= { 26'd0, seq_pc, seq_halted };
 
                 // 上記アドレス以外は何もしない
                 default:

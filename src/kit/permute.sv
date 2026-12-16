@@ -1,11 +1,20 @@
-
 `default_nettype none
 
 
+// 右回転 (5段)
+//      result の bit i = data の bit (i + permute_num) mod (DIM + 1)
+//      回転量の各ビットを5段に振り分ける (1段につき、決まった量の回転を0個以上)
+//      次元数 (DIM + 1) は2のべき乗であること
+//      回転量は命令の下位10bitなので、1024次元を超える場合も回転量は1023まで
+//
+//      DATE版からの変更
+//          - 次元数を固定の書き下しから generate 文に置き換えた
+//          - 4 + 128 の回転が 130 になっていたのを直した (2段目)
+//          - 32 だけの回転が無視されていたのを直した (4段目)
 module permute
     #(
 
-         // ハイパーベクトルの次元数
+         // ハイパーベクトルの次元数 - 1
          parameter DIM = 1023
 
      )
@@ -24,210 +33,129 @@ module permute
      );
 
 
-    /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // 段数 (スレッド数と同じ)
+    localparam STAGES = 5;
+
+    // 回転量のうち使うビット数
+    localparam LOG = ( $clog2( DIM + 1 ) < 10 ) ? $clog2( DIM + 1 ) : 10;
 
 
-    // スレッド数可変
-
-    // STAGE0 ---------------------------------------
-    reg [ DIM:0 ]       stage0;
-    wire [ 9:0 ]        stage0_permute_num;
-    assign stage0_permute_num[ 9:0 ] = permute_num[ 9:0 ];
-    // ----------------------------------------------
-
-    // STAGE1 ---------------------------------------
-    reg [ DIM:0 ]       stage1;
-    reg [ 7:0 ]         stage1_permute_num;
-    // ----------------------------------------------
-
-    // STAGE2 ---------------------------------------
-    reg [ DIM:0 ]       stage2;
-    reg [ 5:0 ]         stage2_permute_num;
-    // ----------------------------------------------
-
-    // STAGE3 ---------------------------------------
-    reg [ DIM:0 ]       stage3;
-    reg [ 3:0 ]         stage3_permute_num;
-    // ----------------------------------------------
-
-    // STAGE4 ---------------------------------------
-    reg [ DIM:0 ]       stage4;
-    reg [ 1:0 ]         stage4_permute_num;
-    // ----------------------------------------------
-
-
-    // スレッド数可変
-    always_ff @( posedge clk ) begin
-
-                  if ( exec ) begin
-
-                      stage1_permute_num[ 7:0 ] <= stage0_permute_num[ 8:1 ];
-
-                      stage2_permute_num[ 5:0 ] <= stage1_permute_num[ 6:1 ];
-
-                      stage3_permute_num[ 3:0 ] <= stage2_permute_num[ 4:1 ];
-
-                      stage4_permute_num[ 1:0 ] <= stage3_permute_num[ 2:1 ];
-
-                  end
-
-              end;
+    // 回転量のビットbを受け持つ段
+    //      1024次元では DATE版と同じ割り当て (0段目: 1と512、1段目: 2と256、2段目: 4と128、3段目: 8と64、4段目: 16と32)
+    function automatic integer stage_of( input integer b );
+        begin
+            stage_of = ( b < STAGES ) ? b : ( ( LOG - 1 - b ) % STAGES );
+        end
+    endfunction
 
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-    // スレッド数可変
-    // 時分割実行
-    always_ff @( posedge clk ) begin
+    // 段ごとの回転量 (0段目は入力そのまま)
+    reg [ 9:0 ]         num [ 1:STAGES-1 ];
 
-                  if ( exec ) begin
-
-                      //stage 0, shift 0 or 1 or 512 or 513bit -----------------------------
-                      if( stage0_permute_num[ 0 ] & stage0_permute_num[ 9 ] ) begin
-
-                          stage0 <= { data[ 512:0 ], data[ DIM:513 ] };
-
-                      end
-
-                      else if ( stage0_permute_num[ 0 ] ) begin
-
-                          stage0 <= { data[ 0 ], data[ DIM:1 ] };
-
-                      end
-
-                      else if ( stage0_permute_num[ 9 ] ) begin
-
-                          stage0 <= { data[ 511:0 ], data[ DIM:512 ] };
-
-                      end
-
-                      else begin
-
-                          stage0 <= data;
-
-                      end
-                      //-------------------------------------------------------
+    // 段ごとのデータ
+    reg [ DIM:0 ]       stage [ 0:STAGES-1 ];
 
 
-                      //stage 1, shift 0 or 2 or 256 or 258bits ----------------------------
-                      if( stage1_permute_num[ 0 ] & stage1_permute_num[ 7 ] ) begin
+    generate
 
-                          stage1 <= { stage0[ 257:0 ], stage0[ DIM:258 ] };
+        genvar      s;
+        genvar      b;
 
-                      end
+        for ( s = 0; s < STAGES; s = s + 1 ) begin : g_stage
 
-                      else if ( stage1_permute_num[ 0 ] ) begin
+            // この段の回転量と入力
+            wire [ 9:0 ]        n;
+            wire [ DIM:0 ]      in;
 
-                          stage1 <= { stage0[ 1:0 ], stage0[ DIM:2 ] };
+            if ( s == 0 ) begin : g_in
 
-                      end
+                assign n = permute_num;
+                assign in = data;
 
-                      else if ( stage1_permute_num[ 7 ] ) begin
+            end
 
-                          stage1 <= { stage0[ 255:0 ], stage0[ DIM:256 ] };
+            else begin : g_in
 
-                      end
+                assign n = num[ s ];
+                assign in = stage[ s - 1 ];
 
-                      else begin
+                always_ff @( posedge clk ) begin
 
-                          stage1 <= stage0;
+                              if ( exec ) begin
 
-                      end
-                      //------------------------------------------------------
+                                  num[ s ] <= g_stage[ s - 1 ].n;
 
+                              end
 
-                      //stage 2, shift 0 or 4 or 128 or 132bits ----------------------------
+                          end
 
-                      if( stage2_permute_num[ 0 ] & stage2_permute_num[ 5 ] ) begin
+            end
 
-                          stage2 <= { stage1[ 131:0 ], stage1[ DIM:130 ] };
+            // 回転量のビットごとに、この段が受け持つ分だけ回転する
+            for ( b = 0; b < LOG; b = b + 1 ) begin : g_bit
 
-                      end
+                wire [ DIM:0 ]      i;
+                wire [ DIM:0 ]      o;
 
-                      else if ( stage2_permute_num[ 0 ] ) begin
+                if ( b == 0 ) begin : g_i
 
-                          stage2 <= { stage1[ 3:0 ], stage1[ DIM:4 ] };
+                    assign i = in;
 
-                      end
+                end
 
-                      else if ( stage2_permute_num[ 5 ] ) begin
+                else begin : g_i
 
-                          stage2 <= { stage1[ 127:0 ], stage1[ DIM:128 ] };
+                    assign i = g_bit[ b - 1 ].o;
 
-                      end
+                end
 
-                      else begin
+                if ( stage_of( b ) == s ) begin : g_o
 
-                          stage2 <= stage1;
+                    // 2^b ビットの右回転
+                    assign o = n[ b ] ? { i[ ( 1 << b ) - 1:0 ], i[ DIM:( 1 << b ) ] } : i;
 
-                      end
-                      //------------------------------------------------------
+                end
 
+                else begin : g_o
 
-                      //stage 3, shift 0 or 8 or 64 or 72bits ----------------------------
-                      if( stage3_permute_num[ 0 ] & stage3_permute_num[ 3 ] ) begin
+                    assign o = i;
 
-                          stage3 <= { stage2[ 71:0 ], stage2[ DIM:72 ] };
+                end
+
+            end
+
+            always_ff @( posedge clk ) begin
+
+                          if ( exec ) begin
+
+                              stage[ s ] <= g_bit[ LOG - 1 ].o;
+
+                          end
 
                       end
 
-                      else if ( stage3_permute_num[ 0 ] ) begin
+        end
 
-                          stage3 <= { stage2[ 7:0 ], stage2[ DIM:8 ] };
-
-                      end
-
-                      else if ( stage3_permute_num[ 3 ] ) begin
-
-                          stage3 <= { stage2[ 63:0 ], stage2[ DIM:64 ] };
-
-                      end
-
-                      else begin
-
-                          stage3 <= stage2;
-
-                      end
-                      //------------------------------------------------------
+    endgenerate
 
 
-                      //stage 4, shift 0 or 16 or 32 or 48bits ----------------------------
-                      if( stage4_permute_num[ 0 ] & stage4_permute_num[ 1 ] ) begin
-
-                          stage4 <= { stage3[ 47:0 ], stage3[ DIM:48 ] };
-
-                      end
-
-                      else if ( stage4_permute_num[ 0 ] ) begin
-
-                          stage4 <= { stage3[ 15:0 ], stage3[ DIM:16 ] };
-
-                      end
-
-                      else if ( stage4_permute_num[ 0 ] ) begin
-
-                          stage4 <= { stage3[ 31:0 ], stage3[ DIM:32 ] };
-
-                      end
-
-                      else begin
-
-                          stage4 <= stage3;
-
-                      end
-                      //------------------------------------------------------
-
-                  end
-
-              end;
+    assign result = stage[ STAGES - 1 ];
 
 
-    /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // 次元数の確認
+    //      2のべき乗でなければ、存在しないモジュールを呼んで、合成とシミュレーションをエラーで止める
+    generate
 
+        if ( ( DIM + 1 ) != ( 1 << $clog2( DIM + 1 ) ) ) begin : g_check
 
-    // スレッド数可変
-    assign result = stage4;
+            DIM_plus_1_must_be_a_power_of_two check ();
+
+        end
+
+    endgenerate
 
 
 endmodule
