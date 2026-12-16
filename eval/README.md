@@ -8,7 +8,7 @@ This folder holds the programs, scripts, and results of the evaluation with RTL 
 | Encoding in three ways: method of EcoFlex-HDP, sequencer with one sample per transfer, sequencer with 4096 samples per transfer | `board/ecoflex_cmp14_board/run_cmp14.sh` | `cmp14.csv` | `encoding_ways.csv` |
 | Time for each sample of encoding, learning, and inference with 1024, 512, and 256 bits | `board/ecoflex_v05b_board/run_v05b.sh` | `v05b_bench.csv` | `sample_time.csv` |
 | Trained vectors on the board | `board/ecoflex_v05c_board/run_v05c.sh` | `v05c_bench.csv` | |
-| Accuracy with random and trained vectors (software model) | `train/run_ldc.py` | | `accuracy.csv`, `largest_class.csv` |
+| Accuracy with random and trained vectors (software model) | `train/acc_study.c`, `train/run_ldc.py` | | `accuracy.csv`, `largest_class.csv`, `emg_subjects.csv` |
 | FPGA resources | `../fpga/run_v05.tcl` | | `resources.csv` |
 
 The `*_summary.txt` files in `results/` are the summaries that the scripts wrote on the board. Times in the figures are medians of five repetitions.
@@ -49,15 +49,27 @@ The dataset files are not in this repository. `board/ecoflex_v05_board/make_data
 ```
 python3 board/ecoflex_v05_board/make_data.py --ucihar <folder> --ctg <file.csv> --out data
 python3 board/ecoflex_v05_board/make_data.py --emg <dataset.mat> --emg-subjects 1 --out data
+for k in 1 2 3 4 5; do python3 board/ecoflex_v05_board/make_data.py --emg <dataset.mat> --emg-subjects $k --suffix _s$k --out data; done
 ```
 
-The EMG file of the evaluation holds the first subject. The script prints the sizes of the files and the first digits of their SHA-256 values. The files of the evaluation have the following values.
+The EMG dataset holds the recordings of five subjects. The times for EMG were measured on the board with the file of the first subject, `data_emg.bin`. The accuracy for EMG is the mean over the five subjects, with class vectors learned for each subject. The files `data_emg_s1.bin` to `data_emg_s5.bin` hold one subject each (54757 train samples and 164307 test samples in total), and `data_emg_s1.bin` is the same file as `data_emg.bin`. The script prints the sizes of the files and the first digits of their SHA-256 values. The files of the evaluation have the following values.
 
 | File | Train samples | Test samples | SHA-256 |
 |---|---|---|---|
 | `data_cardio.bin` | 1701 | 425 | `6cf24cbc97d2b6b5048a77041a1ffc0a72234302eb71ebfde6919bfa6c349152` |
 | `data_emg.bin` | 12388 | 37169 | `9a733039b4fc4a82960178d6b92678fab16b063479c668848fb9863ccd4c95b9` |
 | `data_ucihar.bin` | 7352 | 2947 | `e33390f2756c3e0d6b825149fa4bec4b79e783512df3d51106e0775b081a730f` |
+
+## Accuracy with random vectors (`train/acc_study.c`)
+
+`acc_study.c` computes the accuracy with random vectors in the internal memory, with the software model in `hdc_v05.h`:
+
+```
+gcc -O2 -DHDC_DIM=1024 -I../lib -o acc_study train/acc_study.c
+./acc_study data/data_emg_s1.bin 20261212 0 0
+```
+
+The arguments are the data file, the seed of the vectors, the number of epochs of retraining, and the seed of the order of the samples. The first line that starts with `epoch` gives the accuracy after the class vectors are learned once: the seventh field is the accuracy on the train data, and the eighth field is the accuracy on the test data. The seeds of the figure are 20261212, 1, 2, 3, and 4. `figures/data/emg_subjects.csv` lists the accuracy for each subject of EMG, and the EMG rows of `accuracy.csv` are the means over the five subjects.
 
 ## Training of the vectors (`train/`)
 
