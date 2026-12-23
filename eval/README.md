@@ -5,25 +5,26 @@ This folder holds the programs, scripts, and results of the evaluation with RTL 
 | Measurement | Script | Result file in `results/` | Values of the figure in `figures/data/` |
 |---|---|---|---|
 | Three recognition tasks (image, voice, language) with the control signals from the CPU and with the sequencer | `board/ecoflex_v05_board/run_v05.sh` | `v05_tasks.csv` | `seq_time.csv` |
-| Encoding in three ways: method of EcoFlex-HDP, sequencer with one sample per transfer, sequencer with 4096 samples per transfer | `board/ecoflex_cmp14_board/run_cmp14.sh` | `cmp14.csv` | `encoding_ways.csv` |
+| Encoding in three cases: method of EcoFlex-HDP, sequencer with one sample per transfer, sequencer with 4096 samples per transfer | `board/ecoflex_cmp14_board/run_cmp14.sh` | `cmp14.csv` | `encoding_ways.csv` |
 | Time for each sample of encoding, learning, and inference with 1024, 512, and 256 bits | `board/ecoflex_v05b_board/run_v05b.sh` | `v05b_bench.csv` | `sample_time.csv` |
 | Trained vectors on the board | `board/ecoflex_v05c_board/run_v05c.sh` | `v05c_bench.csv` | |
 | Accuracy with random and trained vectors (software model) | `train/acc_study.c`, `train/run_ldc.py` | | `accuracy.csv`, `largest_class.csv`, `emg_subjects.csv` |
 | FPGA resources | `../fpga/run_v05.tcl` | | `resources.csv` |
+| Power of the board, read on a USB power meter | `board/ecoflex_power_board/run_power.sh` | `power_readings.tsv`, `power_log.txt` | `power.csv`, `energy_tasks.csv`, `energy_datasets.csv` |
 
 The `*_summary.txt` files in `results/` are the summaries that the scripts wrote on the board. Times in the figures are medians of five repetitions.
 
 ## Board programs (`board/`)
 
-The four folders are the packages as they were run on the board. Each folder holds the version of the library and of `hdc_bench.c` with which it was run, so the same file can differ between the folders. `../lib` holds the latest version of the library.
+The five folders are the packages as they were run on the board. Each folder holds the version of the library and of `hdc_bench.c` with which it was run, so the same file can differ between the folders. `../lib` holds the latest version of the library.
 
 To run a package:
 
-1. Copy the four folders to the board and keep them next to each other, because the later scripts look for the bitstreams of the earlier ones.
+1. Copy the five folders to the board and keep them next to each other, because the later scripts look for the bitstreams of the earlier ones.
 2. Put the bitstreams and their `.hwh` files into the folders:
    - `ecoflex_v05_board/`: `ecoflex_v05_cw16_m1024`, `ecoflex_v05_cw26_m1024`, `ecoflex_v05_cw26_m512`
    - `ecoflex_v05b_board/`: `ecoflex_v05_d512_cw16_m1024`, `ecoflex_v05_d256_cw16_m1024`
-3. Make the dataset files (see below) and copy `data_cardio.bin`, `data_emg.bin`, and `data_ucihar.bin` into each of the four folders. Without these files, `run_v05.sh` and `run_v05b.sh` use synthetic data of the same shapes.
+3. Make the dataset files (see below) and copy `data_cardio.bin`, `data_emg.bin`, and `data_ucihar.bin` into each of the five folders. Without these files, `run_v05.sh` and `run_v05b.sh` use synthetic data of the same shapes.
 4. Build `u-dma-buf.ko` on the board and put the folder `udmabuf-master` next to the four folders, or set `KO` to the path of the module.
 5. As root, in the PYNQ environment, run the script of the folder, for example `bash run_v05b.sh`.
 
@@ -89,10 +90,35 @@ gcc -O2 -DHDC_DIM=1024 -I../lib -o ldc_check train/ldc_check.c
 
 The files `im_*.bin` and `cv_*.bin` in `board/ecoflex_v05c_board` are the vectors of seed 0 that were run on the board.
 
+## Power of the board (`board/ecoflex_power_board/`)
+
+The power is that of the whole board. A USB power meter (FNIRSI FNB58) is connected between a 5 V USB supply and the micro-USB port of the board, and the board takes its power from this port (jumper JP5 at USB). `run_power.sh` puts the board into one state after another, waits, and asks for the reading of the meter. The load keeps running until the reading is typed, as watts or as volts and amperes. Each state was read once, 15 s or more after its start.
+
+```
+bash run_power.sh
+```
+
+The script uses the bitstreams in `ecoflex_v05_board/` and `ecoflex_v05b_board/` and needs the three dataset files and, for the three recognition tasks, this repository on the board (`REPO`). It has 22 states:
+
+- Bitstream with 26-bit counters: idle, and the image, voice, and language tasks, each with the control signals from the CPU (`legacy`) and with the sequencer (`seq`). With `HDC_HOLD` in the environment, a task program reads its first data file once and repeats the execution for that file (`hdc_hold.h`), so that no file is read while the meter is read. Every result is compared with the result of the earlier runs on the board (`ref_result_*.bin`).
+- Bitstreams with 16-bit counters for 1024, 512, and 256 bits: idle, the encoding of UCIHAR by software on the CPU (`sw ucihar`), and the learning and the inference on the HPU, repeated, for CARDIO, EMG, and UCIHAR (`hw <dataset>`, `hdc_power.c`).
+
+`SETTLE` is the time in seconds before the script asks for the reading (default 10), and `SKIP_TASKS=1` leaves out the bitstream with 26-bit counters. The script writes `power_results.tgz`, which holds `power_readings.tsv` (one line for each state: bitstream, state, reading, seconds before the reading, and the line that the load printed) and `power_log.txt`.
+
+The files in `figures/data/` hold the readings and the energy values that follow from them:
+
+| File | Content |
+|---|---|
+| `power.csv` | the reading in watts for each of the 22 states |
+| `energy_tasks.csv` | energy of the learning of the three recognition tasks: `energy_j` = `power_w` x `exec_s`, where `exec_s` is the execution time in `seq_time.csv`. `hold_s` is the time of one repetition during the power run, and `differ` is the number of results that differed from the earlier results (0) |
+| `energy_datasets.csv` | energy for one sample of the learning and of the inference: `energy_uj` = `power_w` x `time_fig_us`, where `time_fig_us` is the time in `sample_time.csv`. `time_run_us` is the time for one sample during the power run, `energy_run_uj` is the energy with that time, and `time_diff_pct` is the difference between the two times |
+
+The energy of the encoding of UCIHAR by software is the reading of the state `sw ucihar` times the time for one sample that the load printed (`us=` in `power_readings.tsv`).
+
 ## Figures (`figures/`)
 
 ```
 python3 figures/plot_results.py
 ```
 
-The script reads `figures/data/*.csv` and writes five PDF files to `figures/out`. It needs Matplotlib and pandas and uses the Liberation Sans font.
+The script reads `figures/data/*.csv` and writes six PDF files to `figures/out`. It needs Matplotlib and pandas and uses the Liberation Sans font.

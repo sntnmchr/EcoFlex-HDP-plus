@@ -1,6 +1,6 @@
 # EcoFlex-HDP+
 
-An FPGA platform for hyperdimensional computing (HDC) with an instruction sequencer and configurable vector length.
+An FPGA platform for hyperdimensional computing (HDC) with an instruction sequencer.
 
 EcoFlex-HDP+ extends [EcoFlex-HDP](https://github.com/yuya-isaka/EcoFlex-HDP), the HDC platform that Yuya Isaka designed and implemented and that was presented at DATE 2024. The HDC processing unit (HPU), the platform on the PYNQ-Z1 board, the software library, and the tests with the three recognition tasks are his work. This repository starts from his repository and keeps its commit history, so the first eleven commits are his. If you use this platform, please cite the DATE 2024 paper given in [Reference](#reference).
 
@@ -18,7 +18,7 @@ The following overview is that of the original repository.
 | One result for each sample within one transfer. With an option of EMIT, the HPU sends the result, clears the Bound unit, and continues with the next sample. Up to 4096 samples with 1024-bit vectors are encoded in one DMA transfer. | `src/main/seq.sv`, `src/main/stream_ctrl.sv`, `lib/hdc_v05.h` |
 | Parameters for the vector length (1024, 512, or 256 bits), the number of entries of the item memory (512 or 1024), and the width of the Bound counters. | `DIM`, `IAW`, and `CW` in `src/top.v` |
 | A Permutation circuit that is correct for every rotation amount. The three tasks of EcoFlex-HDP use the amounts 0, 1, and 2, for which the original circuit is also correct. | `src/kit/permute.sv` |
-| Programs, scripts, and results of the evaluation with the CARDIO, EMG, and UCIHAR datasets, including vectors trained on a PC. | `eval/` |
+| Programs, scripts, and results of the evaluation with the CARDIO, EMG, and UCIHAR datasets, including vectors trained on a PC and the power of the board read on a USB power meter. | `eval/` |
 
 The RTL in `src/` is version 0.5. The HPU architecture with two HD cores of five threads each is unchanged.
 
@@ -68,7 +68,7 @@ The script builds the system (Zynq PS, AXI DMA, and HPU at 125 MHz) for the foll
 | `v05_d512_cw16_m1024` | 512 | 1024 | 16 | yes |
 | `v05_d256_cw16_m1024` | 256 | 1024 | 16 | yes |
 
-The three recognition tasks need 26-bit counters. The CARDIO, EMG, and UCIHAR datasets are run with 16-bit counters.
+The three recognition tasks are run with 26-bit counters, as in EcoFlex-HDP. The CARDIO, EMG, and UCIHAR datasets are run with 16-bit counters.
 
 ## Check without the board
 

@@ -1,0 +1,23 @@
+no	bitstream	bits	counter	state	reading	seconds_before_reading	result
+1	ecoflex_v05_cw26_m1024	1024	26	idle	2.89	15	-
+2	ecoflex_v05_cw26_m1024	1024	26	image legacy	3.07	17	HOLD repetitions=57 seconds=17.8 s_per_repetition=0.31232; results=57 distinct=1 different_from_the_earlier_board_result=0
+3	ecoflex_v05_cw26_m1024	1024	26	image seq	4.13	25	HOLD repetitions=391 seconds=25.8 s_per_repetition=0.06600; results=391 distinct=1 different_from_the_earlier_board_result=0
+4	ecoflex_v05_cw26_m1024	1024	26	voice legacy	3.10	19	HOLD repetitions=1378 seconds=19.6 s_per_repetition=0.01419; results=1378 distinct=1 different_from_the_earlier_board_result=0
+5	ecoflex_v05_cw26_m1024	1024	26	voice seq	4.12	36	HOLD repetitions=8415 seconds=36.6 s_per_repetition=0.00434; results=8415 distinct=1 different_from_the_earlier_board_result=0
+6	ecoflex_v05_cw26_m1024	1024	26	language legacy	3.12	21	HOLD repetitions=176 seconds=21.9 s_per_repetition=0.12407; results=176 distinct=1 different_from_the_earlier_board_result=0
+7	ecoflex_v05_cw26_m1024	1024	26	language seq	4.22	18	HOLD repetitions=573 seconds=19.1 s_per_repetition=0.03325; results=573 distinct=1 different_from_the_earlier_board_result=0
+8	ecoflex_v05_cw16_m1024	1024	16	idle	2.82	18	-
+9	ecoflex_v05_cw16_m1024	1024	16	sw ucihar	2.98	18	POWER sw ucihar seconds=18.2 samples=9688 us=1883.401
+10	ecoflex_v05_cw16_m1024	1024	16	hw cardio	3.37	26	POWER hw cardio seconds=26.8 passes=7194 samples=15294444 learn_us=1.623 infer_us=2.213 accuracy=76.24 check=ok
+11	ecoflex_v05_cw16_m1024	1024	16	hw emg	3.13	21	POWER hw emg seconds=21.8 passes=170 samples=8424690 learn_us=2.255 infer_us=2.691 accuracy=95.19 check=ok
+12	ecoflex_v05_cw16_m1024	1024	16	hw ucihar	3.95	23	POWER hw ucihar seconds=23.8 passes=164 samples=1689036 learn_us=13.597 infer_us=15.360 accuracy=73.33 check=ok
+13	ecoflex_v05_d512_cw16_m1024	512	16	idle	2.22	16	-
+14	ecoflex_v05_d512_cw16_m1024	512	16	sw ucihar	2.39	18	POWER sw ucihar seconds=19.1 samples=21016 us=911.164
+15	ecoflex_v05_d512_cw16_m1024	512	16	hw cardio	2.61	17	POWER hw cardio seconds=18.2 passes=6210 samples=13202460 learn_us=1.290 infer_us=1.670 accuracy=72.71 check=ok
+16	ecoflex_v05_d512_cw16_m1024	512	16	hw emg	2.60	15	POWER hw emg seconds=15.5 passes=160 samples=7929120 learn_us=1.693 infer_us=2.042 accuracy=94.24 check=ok
+17	ecoflex_v05_d512_cw16_m1024	512	16	hw ucihar	2.74	15	POWER hw ucihar seconds=16.5 passes=117 samples=1204983 learn_us=13.274 infer_us=14.578 accuracy=68.10 check=ok
+18	ecoflex_v05_d256_cw16_m1024	256	16	idle	1.95	19	-
+19	ecoflex_v05_d256_cw16_m1024	256	16	sw ucihar	2.10	17	POWER sw ucihar seconds=17.9 samples=36528 us=489.693
+20	ecoflex_v05_d256_cw16_m1024	256	16	hw cardio	2.18	16	POWER hw cardio seconds=17.0 passes=6779 samples=14412154 learn_us=1.126 infer_us=1.337 accuracy=76.00 check=ok
+21	ecoflex_v05_d256_cw16_m1024	256	16	hw emg	2.20	17	POWER hw emg seconds=18.1 passes=237 samples=11745009 learn_us=1.383 infer_us=1.590 accuracy=95.12 check=ok
+22	ecoflex_v05_d256_cw16_m1024	256	16	hw ucihar	2.22	20	POWER hw ucihar seconds=20.3 passes=146 samples=1503654 learn_us=13.175 infer_us=14.199 accuracy=63.15 check=ok

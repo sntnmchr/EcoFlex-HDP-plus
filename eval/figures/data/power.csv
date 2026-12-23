@@ -1,0 +1,23 @@
+bits,counter_bits,state,power_w,seconds_before_reading
+1024,26,idle,2.89,15
+1024,26,image legacy,3.07,17
+1024,26,image seq,4.13,25
+1024,26,voice legacy,3.1,19
+1024,26,voice seq,4.12,36
+1024,26,language legacy,3.12,21
+1024,26,language seq,4.22,18
+1024,16,idle,2.82,18
+1024,16,sw ucihar,2.98,18
+1024,16,hw cardio,3.37,26
+1024,16,hw emg,3.13,21
+1024,16,hw ucihar,3.95,23
+512,16,idle,2.22,16
+512,16,sw ucihar,2.39,18
+512,16,hw cardio,2.61,17
+512,16,hw emg,2.6,15
+512,16,hw ucihar,2.74,15
+256,16,idle,1.95,19
+256,16,sw ucihar,2.1,17
+256,16,hw cardio,2.18,16
+256,16,hw emg,2.2,17
+256,16,hw ucihar,2.22,20

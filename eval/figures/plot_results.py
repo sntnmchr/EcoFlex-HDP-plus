@@ -2,13 +2,14 @@
 
     python3 eval/figures/plot_results.py
 
-reads the values in eval/figures/data/*.csv and writes five PDF files to eval/figures/out/:
+reads the values in eval/figures/data/*.csv and writes six PDF files to eval/figures/out/:
     fig_seq_time.pdf      execution time of the three recognition tasks, CPU or sequencer
     fig_encoding_ways.pdf encoding time for each sample of the three datasets: CPU, sequencer with one
                           sample in one transfer, sequencer with up to 4096 samples in one transfer
     fig_sample_time.pdf   time for each sample of the three datasets and its parts
     fig_resources.pdf     LUTs and flip-flops of the four designs
     fig_accuracy.pdf      accuracy for random and trained vectors
+    fig_power.pdf         power of the board read on a USB power meter
 Each figure is one column wide (3.5 in). Needs numpy, pandas and matplotlib.
 The bar charts follow the look of the charts in the DATE 2024 paper: light fill colours
 without hatches, a light dashed grid behind the bars, and the legend in a frame under the axes.
@@ -50,6 +51,10 @@ STYLE = {
     "ytick.major.width": 0.6,
     "patch.linewidth": 0.6,
     "hatch.linewidth": 0.5,
+    "mathtext.fontset": "custom",          # the italic W of the counter width in the same font as the text
+    "mathtext.rm": "Liberation Sans",
+    "mathtext.it": "Liberation Sans:italic",
+    "mathtext.bf": "Liberation Sans:bold",
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
     "savefig.dpi": 400.0,
@@ -81,7 +86,7 @@ def legend_below(fig, handles, ncol, **kw):
 
 def draw_seq_time():
     """Learning phase of the recognition tasks: mean of the second and third of three runs.
-    The diamonds are the times reported in the DATE 2024 paper (column reported_s)."""
+    The times reported in the DATE 2024 paper (column reported_s) are given in the text and not drawn."""
     d = pd.read_csv(DATA / "seq_time.csv").set_index(["task", "method"])
     fig, axs = plt.subplots(1, 3, figsize=(3.5, 2.2), gridspec_kw=dict(wspace=0.75, left=0.125, right=0.995, top=0.91, bottom=0.335))
     for ax, (task, title) in zip(axs, (("image", "Image"), ("voice", "Voice"), ("language", "Language"))):
@@ -91,16 +96,14 @@ def draw_seq_time():
             ax.bar(x, r.transfer_hpu_s, 0.62, color=C_HPU, edgecolor="none")
             ax.bar(x, r.cpu_s, 0.62, bottom=r.transfer_hpu_s, color=C_CPU, edgecolor="none")
         ax.text(1, seq.exec_s * 1.12 + 0.01 * cpu.exec_s, f"{cpu.exec_s / seq.exec_s:.1f}×\nshorter", ha="center", va="bottom", fontsize=7, linespacing=1.0, bbox=ON_GRID)
-        ax.plot(0, cpu.reported_s, linestyle="none", marker="D", markersize=4, markerfacecolor="white", markeredgecolor="black", markeredgewidth=0.8, zorder=5)
         ax.set_xticks([0, 1], ["CPU", "Seq."])
         ax.set_xlim(-0.6, 1.6)
-        ax.set_ylim(0, max(cpu.exec_s, cpu.reported_s) * 1.07)
+        ax.set_ylim(0, cpu.exec_s * 1.07)
         ax.set_title(title)
     axs[0].set_ylabel("Execution time (s)")
-    fig.supxlabel("Configuration signals built by the CPU or the sequencer (Seq.)", fontsize=8, y=0.13)
-    legend_below(fig, [Patch(facecolor=C_CPU, label="CPU"), Patch(facecolor=C_HPU, label="Transfer and HPU"),
-                       Line2D([], [], linestyle="none", marker="D", markersize=4, markerfacecolor="white", markeredgecolor="black", markeredgewidth=0.8, label="Reported time")],
-                 ncol=3, columnspacing=1.2, handletextpad=0.5, handlelength=1.4)
+    fig.supxlabel("Configuration signals from the CPU or the sequencer (Seq.)", fontsize=8, y=0.13)
+    legend_below(fig, [Patch(facecolor=C_CPU, label="CPU"), Patch(facecolor=C_HPU, label="Transfer and HPU")],
+                 ncol=2, columnspacing=1.5)
     return fig
 
 
@@ -154,8 +157,8 @@ def draw_resources():
     axs[0].set_ylim(0, 58)
     axs[0].set_ylabel("Number (thousands)")
     axs[0].axhline(53.2, color=GREY, linewidth=0.9, linestyle="-")
-    axs[0].text(-0.5, 53.9, "LUTs of the device", fontsize=7, color=GREY, ha="left", va="bottom", bbox=ON_GRID)
-    fig.supxlabel("Vector length (upper) and counter width (lower), bits", fontsize=8, y=0.125)
+    axs[0].text(-0.5, 53.9, "53,200 LUTs in XC7Z020", fontsize=7, color=GREY, ha="left", va="bottom", bbox=ON_GRID)
+    fig.supxlabel("Vector length (upper) and counter width $W$ (lower), bits", fontsize=8, y=0.125)
     legend_below(fig, [Patch(facecolor=g[0], label="Bound unit"), Patch(facecolor=g[1], label="HD cores"), Patch(facecolor=g[2], edgecolor=GRID, linewidth=0.4, label="Others")],
                  ncol=3, columnspacing=1.5)
     return fig
@@ -192,15 +195,15 @@ def draw_accuracy():
     legend_below(fig, [Line2D([], [], color=GREY, marker="o", markersize=4.2, linewidth=1.0, label="Random vectors"),
                        Line2D([], [], color="#AA3377", marker="s", markersize=4.2, linewidth=1.0, label="Trained vectors"),
                        Line2D([], [], color="#228833", marker="^", markersize=4.2, linewidth=1.0, label="Trained vectors and class vectors"),
-                       Line2D([], [], color=GREY, linewidth=0.9, linestyle=DASH, label="Share of the largest class")],
+                       Line2D([], [], color=GREY, linewidth=0.9, linestyle=DASH, label="Always the largest class")],
                  ncol=2, columnspacing=1.2)
     return fig
 
 
 def draw_encoding_ways():
-    """Encoding time for each sample (median of five runs, 1024 bits) in three ways on the same bitstream.
-    A: the CPU builds the configuration signals with the library of the DATE 2024 paper, one execution of the HPU for each sample.
-    B: the sequencer builds the signals, one transfer for each sample. C: the sequencer, up to 4096 samples in one transfer.
+    """Encoding time for each sample (median of five runs, 1024 bits) in three cases on the same bitstream.
+    A: the CPU generates the configuration signals with the library of the DATE 2024 paper, one execution of the HPU for each sample.
+    B: the sequencer generates the signals, one transfer for each sample. C: the sequencer, up to 4096 samples in one transfer.
     encoding_ways.csv is the file from the board (cmp14.csv), unchanged. Setting 1: receive buffer without the CPU cache, as in
     the DATE version. Setting 2: with the CPU cache. A and B are taken from setting 1 and C from setting 2 (for the encoding of B
     and C the two settings agree within 1.2%). The quantity A_build of the file is not drawn: it includes the reset of the DMA
@@ -219,7 +222,48 @@ def draw_encoding_ways():
         ax.set_ylim(0, a * 1.07)
         ax.set_title(titles[task], linespacing=1.15)
     axs[0].set_ylabel("Encoding time\nfor each sample (µs)", linespacing=1.15)
-    fig.supxlabel("Configuration signals built by the CPU or the sequencer (Seq.)\nand number of samples in one DMA transfer", fontsize=8, y=0.01, linespacing=1.15)
+    fig.supxlabel("Configuration signals from the CPU or the sequencer (Seq.)\nand number of samples in one DMA transfer", fontsize=8, y=0.01, linespacing=1.15)
+    return fig
+
+
+def draw_power():
+    """Power of the whole board, read on a USB power meter at the 5 V input while each load was repeated on the board.
+    power.csv holds the readings of that run, unchanged. Left: the learning of the three recognition tasks on the design with
+    26-bit counters, with the configuration signals from the CPU and with the sequencer. Right: the learning and the inference
+    of the three datasets on the designs with 16-bit counters for three vector lengths (sequencer, up to 4096 samples in one
+    transfer). The dash-dot lines are the power of the same design while no program runs."""
+    p = pd.read_csv(DATA / "power.csv").set_index(["bits", "counter_bits", "state"])["power_w"]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(3.5, 2.2), sharey=True,
+                               gridspec_kw=dict(width_ratios=(1, 1.4), wspace=0.07, left=0.115, right=0.995, top=0.905, bottom=0.365))
+    w = 0.36
+    for ax in (a, b):
+        bar_look(ax)
+    tasks = ("image", "voice", "language")
+    for i, task in enumerate(tasks):
+        a.bar(i - w / 2, p[(1024, 26, f"{task} legacy")], w, color=C_CPU, edgecolor="none")
+        a.bar(i + w / 2, p[(1024, 26, f"{task} seq")], w, color=C_HPU, edgecolor="none")
+    a.plot([-0.55, 2.55], [p[(1024, 26, "idle")]] * 2, color=GREY, linewidth=0.9, linestyle=DASH)
+    a.set_xticks(range(3), [s.capitalize() for s in tasks])
+    a.set_xlim(-0.6, 2.6)
+    a.set_title("Recognition tasks")
+    a.set_ylabel("Power of the board (W)")
+    wb = 0.27
+    sets = ("cardio", "emg", "ucihar")
+    for g, bits in enumerate((1024, 512, 256)):
+        for k, ds in enumerate(sets):
+            x = g + (k - 1) * wb
+            b.bar(x, p[(bits, 16, f"hw {ds}")], wb, color=C_HPU, edgecolor="white", linewidth=0.4)
+            b.text(x, 0.12, ds.upper(), rotation=90, ha="center", va="bottom", fontsize=7)
+        b.plot([g - 1.6 * wb, g + 1.6 * wb], [p[(bits, 16, "idle")]] * 2, color=GREY, linewidth=0.9, linestyle=DASH)
+    b.set_xticks(range(3), ["1024", "512", "256"])
+    b.set_xlim(-0.55, 2.55)
+    b.set_xlabel("Vector length (bits)")
+    b.set_title("Classification datasets")
+    a.set_ylim(0, 4.6)
+    a.set_yticks(range(5))
+    handles = [Patch(facecolor=C_CPU, label="Signals from the CPU"), Patch(facecolor=C_HPU, label="Sequencer"),
+               Line2D([], [], color=GREY, linewidth=0.9, linestyle=DASH, label="No program running")]
+    legend_below(fig, handles, ncol=2, columnspacing=1.2)
     return fig
 
 
@@ -229,6 +273,7 @@ FIGURES = {
     "fig_sample_time": draw_sample_time,
     "fig_resources": draw_resources,
     "fig_accuracy": draw_accuracy,
+    "fig_power": draw_power,
 }
 
 
