@@ -7,11 +7,13 @@
 #ifndef HDC_DIM
 #define HDC_DIM 1024
 #endif
-#if HDC_DIM != 256 && HDC_DIM != 512 && HDC_DIM != 1024
-#error "HDC_DIM must be 256, 512 or 1024"
+// Transfers use whole 32-bit words. A 10-bit rotation operand covers all
+// shifts of a vector up to 1024 bits.
+#if (HDC_DIM) < 32 || (HDC_DIM) > 1024 || ((HDC_DIM) & ((HDC_DIM) - 1))
+#error "HDC_DIM must be a power of two from 32 to 1024 bits"
 #endif
-#define HDC_WORDS (HDC_DIM / 32) // 32-bit words of a vector
-#define HDC_VBYTES (HDC_DIM / 8) // bytes of a vector
+#define HDC_WORDS ((HDC_DIM) / 32) // 32-bit words of a vector
+#define HDC_VBYTES ((HDC_DIM) / 8) // bytes of a vector
 
 // バス幅
 #define BUS_WIDTH 256

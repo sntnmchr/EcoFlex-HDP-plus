@@ -21,7 +21,7 @@
 #pragma GCC diagnostic ignored "-Wunused-function"
 
 #define V5_W HDC_WORDS      // words of a vector
-#define V5_N HDC_DIM        // bits of a vector (256, 512 or 1024; set with -DHDC_DIM)
+#define V5_N (HDC_DIM)      // bits of a vector (set with -DHDC_DIM)
 #define V5_BYTES HDC_VBYTES  // bytes of a vector
 #define V5_STAGE 0x40000u   // byte offset of the send buffer used for training chunks
 #define V5_PLANES 20        // bit planes of the software counters (up to 2^20 - 1 vectors)
@@ -152,7 +152,7 @@ static void v5_fail(const char *msg)
 }
 
 // Item memory image: random base vectors; level 0 is random and each further
-// level flips the next V5_N / (2 (L - 1)) bits of a random order of the bits.
+// level flips the next group of bits in a random permutation.
 static void v5_init(v5_t *v, int items, int F, int T, int L, uint32_t seed)
 {
 	memset(v, 0, sizeof *v);
@@ -166,6 +166,8 @@ static void v5_init(v5_t *v, int items, int F, int T, int L, uint32_t seed)
 		v5_fail("the item memory has 512 or 1024 entries");
 	if (F < 1 || L < 1 || L > 256 || F + L > items)
 		v5_fail("features + levels must fit into the item memory (levels <= 256)");
+	if (L - 1 > V5_N)
+		v5_fail("each level transition needs at least one distinct bit");
 	if (T > 0 && (F > 256 || T > 256))
 		v5_fail("temporal encoding: at most 256 features and 256 time steps");
 	if (v->E >= (1 << V5_PLANES))
@@ -191,7 +193,10 @@ static void v5_init(v5_t *v, int items, int F, int T, int L, uint32_t seed)
 		order[i] = order[j];
 		order[j] = t;
 	}
-	const int flips = L > 1 ? V5_N / (2 * (L - 1)) : 0;
+	// For short vectors (e.g. 32 bits and 22 levels), rounding down to
+	// zero would give every level the same vector.
+	const int step = L > 1 ? V5_N / (2 * (L - 1)) : 0;
+	const int flips = step > 0 ? step : 1;
 	for (int q = 1; q < L; q++)
 	{
 		memcpy(v->im[v->LB + q], v->im[v->LB + q - 1], V5_W * 4);

@@ -3,7 +3,7 @@
 # so that the program runs on a PC without the board. Needs Verilator and gcc.
 #
 # usage: build_cosim.sh <vector bits> <IAW> <CW> <program to write> <main .c> [more .c]
-#   vector bits  1024, 512 or 256
+#   vector bits  powers of two from 32 to 1024 with lib/ (board snapshots may be narrower)
 #   IAW          address bits of the item memory (10: 1024 entries, 9: 512 entries)
 #   CW           width of the bound counters (for example 16 or 26)
 # example (self test of RTL v0.5, 1024 bits, 1024 entries, 16-bit counters):
